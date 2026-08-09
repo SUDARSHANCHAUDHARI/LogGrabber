@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""
+log_grabber.py — LogGrabber (SudarshanTechLabs)   [UNVERIFIED — test on your Mac]
+
+Captures filtered device logs to a timestamped file, ready to attach to a GH/Linear issue.
+Android via adb logcat; iOS via simctl spawn log. Stdlib only.
+
+Usage:
+  python3 log_grabber.py android [--filter "MyTag|Exception"] [--seconds 20]
+  python3 log_grabber.py ios [--filter "myapp"] [--seconds 20]
+  python3 log_grabber.py --about
+"""
+import sys
+import argparse
+import subprocess
+from pathlib import Path
+from datetime import datetime
+
+OUT = Path.home() / "Documents" / "Logs"
+ABOUT = ("\n  LogGrabber v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n"
+         "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
+
+
+def main():
+    if "--about" in sys.argv:
+        print(ABOUT); return
+    ap = argparse.ArgumentParser(description="LogGrabber — filtered device logs → file")
+    ap.add_argument("platform", choices=["android", "ios"])
+    ap.add_argument("--filter", default="", help="regex to keep (grep -E)")
+    ap.add_argument("--seconds", type=int, default=20)
+    a = ap.parse_args()
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    dest = OUT / f"{a.platform}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
+
+    if a.platform == "android":
+        subprocess.run(["adb", "logcat", "-c"], check=False)  # clear
+        proc = subprocess.Popen(["adb", "logcat"], stdout=subprocess.PIPE, text=True)
+    else:
+        proc = subprocess.Popen(
+            ["xcrun", "simctl", "spawn", "booted", "log", "stream", "--style", "compact"],
+            stdout=subprocess.PIPE, text=True)
+
+    import re
+    pat = re.compile(a.filter) if a.filter else None
+    print(f"  capturing {a.platform} logs for {a.seconds}s → {dest.name}")
+    import time
+    end = time.time() + a.seconds
+    n = 0
+    with dest.open("w") as f:
+        try:
+            while time.time() < end:
+                line = proc.stdout.readline()
+                if not line:
+                    break
+                if pat and not pat.search(line):
+                    continue
+                f.write(line); n += 1
+        finally:
+            proc.terminate()
+    print(f"  ✓ {n} lines → {dest}")
+
+
+if __name__ == "__main__":
+    main()
