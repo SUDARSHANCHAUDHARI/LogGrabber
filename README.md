@@ -13,6 +13,15 @@
 
 Captures filtered device logs to a timestamped file, ready to attach to a GH/Linear issue. Android via adb logcat; iOS via simctl spawn log. Stdlib only.
 
+## Installation
+
+Clone the private repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
+
+```bash
+git clone https://github.com/SUDARSHANCHAUDHARI/LogGrabber.git
+cd LogGrabber
+```
+
 ## Usage
 
 ```bash
@@ -25,6 +34,10 @@ python3 log_grabber.py --about
 
 - Xcode command-line tools (`xcrun simctl`)
 - Android platform-tools (`adb`)
+
+## Tools catalog
+
+Part of the private [SudarshanTechLabs Tools Catalog](https://github.com/SUDARSHANCHAUDHARI/ToolsCatalog), which tracks related utilities and portfolio readiness.
 
 ## About
 
