@@ -6,9 +6,12 @@ Captures filtered device logs to a timestamped file, ready to attach to a GH/Lin
 Android via adb logcat; iOS via simctl spawn log. Stdlib only.
 
 Usage:
-  python3 log_grabber.py android [--filter "MyTag|Exception"] [--seconds 20]
+  python3 log_grabber.py android [--filter "MyTag|Exception"] [--seconds 20] [--clear]
   python3 log_grabber.py ios [--filter "myapp"] [--seconds 20]
   python3 log_grabber.py --about
+
+Android dumps the existing logcat buffer (keeps a crash reproduced earlier).
+--clear wipes the buffer first, then streams new lines for --seconds.
 """
 import sys
 import argparse
@@ -28,14 +31,19 @@ def main():
     ap.add_argument("platform", choices=["android", "ios"])
     ap.add_argument("--filter", default="", help="regex to keep (grep -E)")
     ap.add_argument("--seconds", type=int, default=20)
+    ap.add_argument("--clear", action="store_true",
+                    help="android: clear the buffer, then stream new lines (old behaviour)")
     a = ap.parse_args()
 
     OUT.mkdir(parents=True, exist_ok=True)
     dest = OUT / f"{a.platform}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
 
     if a.platform == "android":
-        subprocess.run(["adb", "logcat", "-c"], check=False)  # clear
-        proc = subprocess.Popen(["adb", "logcat"], stdout=subprocess.PIPE, text=True)
+        if a.clear:
+            subprocess.run(["adb", "logcat", "-c"], check=False)  # clear
+            proc = subprocess.Popen(["adb", "logcat"], stdout=subprocess.PIPE, text=True)
+        else:
+            proc = subprocess.Popen(["adb", "logcat", "-d"], stdout=subprocess.PIPE, text=True)
     else:
         proc = subprocess.Popen(
             ["xcrun", "simctl", "spawn", "booted", "log", "stream", "--style", "compact"],
