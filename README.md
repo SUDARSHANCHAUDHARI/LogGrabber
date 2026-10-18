@@ -32,7 +32,7 @@ cd LogGrabber
 ## Usage
 
 ```bash
-python3 log_grabber.py android [--filter "MyTag|Exception"] [--seconds 20]
+python3 log_grabber.py android [--filter "MyTag|Exception"] [--seconds 20] [--clear]
 python3 log_grabber.py ios [--filter "myapp"] [--seconds 20]
 python3 log_grabber.py --about
 ```
