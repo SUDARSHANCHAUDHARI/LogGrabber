@@ -35,27 +35,34 @@ def main():
                     help="android: clear the buffer, then stream new lines (old behaviour)")
     a = ap.parse_args()
 
+    # compile before starting adb/simctl, so a bad regex can't leave the log stream running
+    import re
+    try:
+        pat = re.compile(a.filter) if a.filter else None
+    except re.error as e:
+        ap.error(f"invalid --filter regex: {e}")
+
     OUT.mkdir(parents=True, exist_ok=True)
     dest = OUT / f"{a.platform}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
 
+    # device logs can hold invalid UTF-8; replace it instead of crashing mid-capture
+    txt = {"encoding": "utf-8", "errors": "replace"}
     if a.platform == "android":
         if a.clear:
             subprocess.run(["adb", "logcat", "-c"], check=False)  # clear
-            proc = subprocess.Popen(["adb", "logcat"], stdout=subprocess.PIPE, text=True)
+            proc = subprocess.Popen(["adb", "logcat"], stdout=subprocess.PIPE, **txt)
         else:
-            proc = subprocess.Popen(["adb", "logcat", "-d"], stdout=subprocess.PIPE, text=True)
+            proc = subprocess.Popen(["adb", "logcat", "-d"], stdout=subprocess.PIPE, **txt)
     else:
         proc = subprocess.Popen(
             ["xcrun", "simctl", "spawn", "booted", "log", "stream", "--style", "compact"],
-            stdout=subprocess.PIPE, text=True)
+            stdout=subprocess.PIPE, **txt)
 
-    import re
-    pat = re.compile(a.filter) if a.filter else None
     print(f"  capturing {a.platform} logs for {a.seconds}s → {dest.name}")
     import time
     end = time.time() + a.seconds
     n = 0
-    with dest.open("w") as f:
+    with dest.open("w", encoding="utf-8") as f:
         try:
             while time.time() < end:
                 line = proc.stdout.readline()
