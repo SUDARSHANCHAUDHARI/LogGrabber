@@ -16,6 +16,7 @@ Android dumps the existing logcat buffer (keeps a crash reproduced earlier).
 import sys
 import argparse
 import subprocess
+import threading
 from pathlib import Path
 from datetime import datetime
 
@@ -49,7 +50,10 @@ def main():
     txt = {"encoding": "utf-8", "errors": "replace"}
     if a.platform == "android":
         if a.clear:
-            subprocess.run(["adb", "logcat", "-c"], check=False)  # clear
+            try:  # clear; adb waits forever for a device, so bound it
+                subprocess.run(["adb", "logcat", "-c"], check=False, timeout=a.seconds)
+            except subprocess.TimeoutExpired:
+                sys.exit(f"  ✗ adb logcat -c got no device within {a.seconds}s")
             proc = subprocess.Popen(["adb", "logcat"], stdout=subprocess.PIPE, **txt)
         else:
             proc = subprocess.Popen(["adb", "logcat", "-d"], stdout=subprocess.PIPE, **txt)
@@ -61,6 +65,9 @@ def main():
     print(f"  capturing {a.platform} logs for {a.seconds}s → {dest.name}")
     import time
     end = time.time() + a.seconds
+    # readline() blocks on a silent stream; killing the child at the deadline unblocks it with EOF
+    timer = threading.Timer(a.seconds, proc.terminate)
+    timer.start()
     n = 0
     with dest.open("w", encoding="utf-8") as f:
         try:
@@ -72,6 +79,7 @@ def main():
                     continue
                 f.write(line); n += 1
         finally:
+            timer.cancel()
             proc.terminate()
     print(f"  ✓ {n} lines → {dest}")
 
