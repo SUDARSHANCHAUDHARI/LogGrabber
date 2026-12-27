@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-log_grabber.py — LogGrabber (SudarshanTechLabs)   [UNVERIFIED — test on your Mac]
+log_grabber.py — LogGrabber (SudarshanTechLabs)
 
 Captures filtered device logs to a timestamped file, ready to attach to a GH/Linear issue.
 Android via adb logcat; iOS via simctl spawn log. Stdlib only.
@@ -22,7 +22,7 @@ from datetime import datetime
 
 OUT = Path.home() / "Documents" / "Logs"
 ABOUT = ("\n  LogGrabber v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n"
-         "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
+         "  © 2026 SudarshanTechLabs. MIT License.\n  sunny.sudarshan@gmail.com\n")
 
 
 def main():
