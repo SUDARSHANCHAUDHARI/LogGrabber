@@ -14,6 +14,7 @@ Android dumps the existing logcat buffer (keeps a crash reproduced earlier).
 --clear wipes the buffer first, then streams new lines for --seconds.
 """
 import sys
+import shutil
 import argparse
 import subprocess
 import threading
@@ -43,6 +44,10 @@ def main():
     except re.error as e:
         ap.error(f"invalid --filter regex: {e}")
 
+    tool = "adb" if a.platform == "android" else "xcrun"
+    if not shutil.which(tool):
+        sys.exit(f"  ✗ {tool} not found on PATH")
+
     OUT.mkdir(parents=True, exist_ok=True)
     dest = OUT / f"{a.platform}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
 
@@ -68,19 +73,24 @@ def main():
     # readline() blocks on a silent stream; killing the child at the deadline unblocks it with EOF
     timer = threading.Timer(a.seconds, proc.terminate)
     timer.start()
-    n = 0
+    n = seen = 0
     with dest.open("w", encoding="utf-8") as f:
         try:
             while time.time() < end:
                 line = proc.stdout.readline()
                 if not line:
                     break
+                seen += 1
                 if pat and not pat.search(line):
                     continue
                 f.write(line); n += 1
         finally:
             timer.cancel()
             proc.terminate()
+    if not seen:
+        dest.unlink()
+        what = "an Android device connected" if a.platform == "android" else "a simulator booted"
+        sys.exit(f"  ✗ no log lines received. Is {what}?")
     print(f"  ✓ {n} lines → {dest}")
 
 
